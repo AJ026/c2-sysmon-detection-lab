@@ -1,0 +1,12 @@
+# Ignore compiled executables
+*.exe
+*.o
+*.obj
+
+# Ignore databases
+*.db
+*.sqlite
+
+# Ignore IDE/OS files
+.vscode/
+.DS_Store

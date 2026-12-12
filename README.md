@@ -1,0 +1,30 @@
+# Modular Red Team C2 Framework & Sysmon Detection Lab
+
+> **⚠️ DISCLAIMER**: This project was built strictly for educational purposes in an isolated, host-only VirtualBox lab environment. It is intended to demonstrate Command & Control (C2) mechanics and how to detect them using Sysmon. Do not use this against any system you do not own or have explicit permission to test.
+
+## Project Overview
+This project consists of a web-managed C2 server, a stealthy Windows agent written in C, and a comprehensive detection engineering document mapping the attack lifecycle to Sysmon Event IDs.
+
+### Components
+- **`/server`**: Python Flask C2 server with SQLite backend. Handles encrypted check-ins, task queuing, and result exfiltration.
+- **`/agent`**: C-based Windows agent using WinHTTP and Windows CNG (bcrypt) for AES-256-GCM encrypted communications and jitter.
+- **`/injector`**: C-based tool demonstrating `CreateRemoteThread` Process Injection into `explorer.exe`.
+- **`/sysmon`**: Contains the `detections.md` file documenting how Sysmon catches this specific C2 framework.
+
+## Lab Setup
+- **Attacker/C2**: Kali Linux (Host-Only IP: 192.168.56.103)
+- **Victim/Target**: Windows 10 VM (Host-Only IP: 192.168.56.104)
+- **Telemetry**: Sysmon v15.22+ with custom XML config.
+
+## How to Run (Lab Only)
+1. Start the Flask server on Kali: `python3 app.py`
+2. Compile the agent on Windows: `gcc agent.c -o agent.exe -lwinhttp -lbcrypt`
+3. Run `agent.exe` on Windows.
+4. Insert tasks via SQLite: `sqlite3 c2.db "INSERT INTO tasks (agent_id, command) VALUES ('agent-001', 'whoami');"`
+
+## Detection Engineering
+See `sysmon/detections.md` for a full breakdown of:
+- Event ID 1: Hidden Command Execution (`cmd.exe` spawned by `agent.exe`)
+- Event ID 3: C2 Network Beaconing (Jitter analysis)
+- Event ID 8: CreateRemoteThread (Process Injection)
+- Event ID 10: ProcessAccess (PROCESS_ALL_ACCESS on `explorer.exe`)
