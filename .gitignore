@@ -10,3 +10,5 @@
 # Ignore IDE/OS files
 .vscode/
 .DS_Store
+
+__pycache__/
