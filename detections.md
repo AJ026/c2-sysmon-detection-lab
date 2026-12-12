@@ -55,3 +55,32 @@ Defenders must look at **metadata** rather than the payload:
 2. **Port**: Port 5000 is non-standard for web traffic (which is usually 80/443/8080).
 3. **Beacon Size**: The check-in is exactly 88 bytes every time (until a task is run). Automated, machine-like consistency is a red flag.
 4. **Jitter Detection**: Even with jitter, connections happen frequently from a non-browser process.
+
+
+
+# Detection: Process Injection (T1055)
+
+## Behavior
+The attacker uses a custom tool (`inject.exe`) to inject a payload into a legitimate Windows process (`explorer.exe`). This allows the malicious code to run under the context of a trusted process and evade basic process-tree detections.
+
+## Sysmon Telemetry (Proof of Concept)
+
+### 1. Event ID 10 (ProcessAccess) - The Handoff
+Sysmon logs the moment `inject.exe` opens a handle to `explorer.exe` with excessive privileges.
+- **SourceImage**: `C:\Users\win10\Desktop\inject.exe`
+- **TargetImage**: `C:\Windows\explorer.exe`
+- **GrantedAccess**: `0x1FFFFF` (PROCESS_ALL_ACCESS)
+- **CallTrace**: Shows `inject.exe` making the API call.
+
+### 2. Event ID 8 (CreateRemoteThread) - The Execution
+Sysmon logs the remote thread being created to run the malicious shellcode.
+- **SourceImage**: `C:\Users\win10\Desktop\inject.exe`
+- **TargetImage**: `C:\Windows\explorer.exe`
+- **StartAddress**: An arbitrary memory address (e.g., `0x3240000`).
+
+## Defensive Evasion Note
+Injecting into `explorer.exe` caused a momentary crash and white screen flash, as the shellcode disrupted the GUI thread. Real attackers often inject into background processes (like `svchost.exe`) to remain silent.
+
+## How to Defend (Blue Team Logic)
+1. **Filter the Noise**: Event ID 10 is very noisy. Defenders should filter `GrantedAccess` for `0x1F0FFF` or `0x1FFFFF` when the Target is `lsass.exe` or `explorer.exe`.
+2. **Parent-Child Anomaly**: Alert on Event ID 8 where the `SourceImage` is located in a user-writable directory (like `Desktop` or `AppData`) but the `TargetImage` is a core Windows process.
