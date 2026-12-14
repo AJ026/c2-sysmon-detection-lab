@@ -47,7 +47,7 @@ This project consists of a web-managed C2 server, a stealthy Windows agent writt
 ![CreateRemoteThread](screenshots/sysmon_event8_remote_thread.png)
 
 ## Detection Engineering
-See `sysmon/detections.md` for a full breakdown of:
+See `detections.md` for a full breakdown of:
 - Event ID 1: Hidden Command Execution (`cmd.exe` spawned by `agent.exe`)
 - Event ID 3: C2 Network Beaconing (Jitter analysis)
 - Event ID 8: CreateRemoteThread (Process Injection)
