@@ -7,9 +7,9 @@ This project consists of a web-managed C2 server, a stealthy Windows agent writt
 
 ### Components
 - **`/server`**: Python Flask C2 server with SQLite backend. Handles encrypted check-ins, task queuing, and result exfiltration.
-- **`/agent`**: C-based Windows agent using WinHTTP and Windows CNG (bcrypt) for AES-256-GCM encrypted communications and jitter.
-- **`/injector`**: C-based tool demonstrating `CreateRemoteThread` Process Injection into `explorer.exe`.
-- **`/sysmon`**: Contains the `detections.md` file documenting how Sysmon catches this specific C2 framework.
+- **`/agent/agent.c`**: C-based Windows agent using WinHTTP and Windows CNG (bcrypt) for AES-256-GCM encrypted communications and jitter.
+- **`/injector/inject.c`**: C-based tool demonstrating `CreateRemoteThread` Process Injection into `explorer.exe`.
+- **`detections.md` contains the file documenting how Sysmon catches this specific C2 framework.
 
 ## Lab Setup
 - **Attacker/C2**: Kali Linux (Host-Only IP: 192.168.56.103)
@@ -18,9 +18,11 @@ This project consists of a web-managed C2 server, a stealthy Windows agent writt
 
 ## How to Run (Lab Only)
 1. Start the Flask server on Kali: `python3 app.py`
-2. Compile the agent on Windows: `gcc agent.c -o agent.exe -lwinhttp -lbcrypt`
+2. Compile the agent on Windows: `gcc agent.c/agent.c -o agent.exe -lwinhttp -lbcrypt`
 3. Run `agent.exe` on Windows.
-4. Insert tasks via SQLite: `sqlite3 c2.db "INSERT INTO tasks (agent_id, command) VALUES ('agent-001', 'whoami');"`
+4. Compile the injector on Windows: `gcc injector/inject.c -o inject.exe`
+5. Run `inject.exe` on Windows
+6. Insert tasks via SQLite: `sqlite3 c2.db "INSERT INTO tasks (agent_id, command) VALUES ('agent-001', 'whoami');"`
 
 ## Detection Engineering
 See `sysmon/detections.md` for a full breakdown of:
