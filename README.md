@@ -24,6 +24,28 @@ This project consists of a web-managed C2 server, a stealthy Windows agent writt
 5. Run `inject.exe` on Windows
 6. Insert tasks via SQLite: `sqlite3 c2.db "INSERT INTO tasks (agent_id, command) VALUES ('agent-001', 'whoami');"`
 
+## Visual Evidence & Screenshots
+
+### 1. Agent Execution (Sysmon Event ID 1)
+*Agent launched from the Desktop, visible in the process tree.*
+![Agent Execution](screenshots/sysmon_event1_agent_parent.png)
+
+### 2. Hidden Command Execution (Sysmon Event ID 1)
+*Parent-child anomaly: `agent.exe` spawns `conhost.exe` for hidden command execution.*
+![Hidden Command Execution](screenshots/sysmon_event1_conhost.png)
+
+### 3. Encrypted C2 Traffic (Wireshark)
+*AES-256-GCM encrypted payload sent via HTTP POST; only Base64 ciphertext is visible on the wire.*
+![Encrypted C2 Traffic](screenshots/wireshark_encrypted_checkin.png)
+
+### 4. ProcessAccess on explorer.exe (Sysmon Event ID 10)
+*`inject.exe` requests `PROCESS_ALL_ACCESS` (`0x1FFFFF`) on `explorer.exe`.*
+![Process Access](screenshots/sysmon_event10_inject_access.png)
+
+### 5. CreateRemoteThread Injection (Sysmon Event ID 8)
+*The smoking gun: `inject.exe` creates a remote thread in `explorer.exe` to run shellcode.*
+![CreateRemoteThread](screenshots/sysmon_event8_remote_thread.png)
+
 ## Detection Engineering
 See `sysmon/detections.md` for a full breakdown of:
 - Event ID 1: Hidden Command Execution (`cmd.exe` spawned by `agent.exe`)
