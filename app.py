@@ -34,12 +34,12 @@ def seed_demo_data():
 
 @app.route('/')
 def dashboard():
+    init_db()  # ensure tables exist for Gunicorn/Render
     conn = sqlite3.connect('c2.db')
     agents = conn.execute("SELECT * FROM agents").fetchall()
     tasks = conn.execute("SELECT * FROM tasks ORDER BY id DESC LIMIT 20").fetchall()
     conn.close()
     return render_template('index.html', agents=agents, tasks=tasks, demo_mode=DEMO_MODE)
-
 @app.route('/queue', methods=['POST'])
 def queue_task():
     if DEMO_MODE:
