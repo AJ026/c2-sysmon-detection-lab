@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>C2 Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #1e1e2f; color: #eee; margin: 0; padding: 20px; }
+        h1, h2 { color: #4fc3f7; }
+        .container { max-width: 1100px; margin: auto; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 25px; background: #2a2a40; }
+        th, td { padding: 10px; border: 1px solid #444; text-align: left; }
+        th { background: #33334d; color: #4fc3f7; }
+        tr:hover { background: #3a3a55; }
+        form { display: flex; gap: 10px; margin-bottom: 20px; }
+        input, button { padding: 10px; border-radius: 4px; border: none; }
+        input { flex: 1; background: #33334d; color: #fff; }
+        button { background: #4fc3f7; color: #1e1e2f; font-weight: bold; cursor: pointer; }
+        button:hover { background: #29b6f6; }
+        .status-completed { color: #66bb6a; }
+        .status-pending { color: #ffca28; }
+        .status-sent { color: #4fc3f7; }
+        .demo-banner { background: #ffca28; color: #1e1e2f; padding: 8px; text-align: center; font-weight: bold; margin-bottom: 20px; border-radius: 4px; }
+        pre { background: #111; padding: 8px; border-radius: 4px; overflow-x: auto; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+<div class="container">
+    {% if demo_mode %}
+        <div class="demo-banner">DEMO MODE: Showing simulated lab data. C2 endpoints are disabled for public safety.</div>
+    {% endif %}
+    <h1>Modular Red Team C2 Dashboard</h1>
+
+    <h2>Connected Agents</h2>
+    <table>
+        <thead>
+            <tr><th>Agent ID</th><th>Hostname</th><th>IP Address</th><th>Last Seen</th></tr>
+        </thead>
+        <tbody>
+        {% for agent in agents %}
+            <tr>
+                <td>{{ agent[0] }}</td>
+                <td>{{ agent[1] }}</td>
+                <td>{{ agent[2] }}</td>
+                <td>{{ agent[3] }}</td>
+            </tr>
+        {% else %}
+            <tr><td colspan="4">No agents checked in yet.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <h2>Queue Command</h2>
+    <form method="POST" action="/queue">
+        <input type="text" name="agent_id" value="agent-001" placeholder="Agent ID" required>
+        <input type="text" name="command" placeholder="e.g., whoami" required>
+        <button type="submit">Send Command</button>
+    </form>
+
+    <h2>Task History</h2>
+    <table>
+        <thead>
+            <tr><th>ID</th><th>Agent</th><th>Command</th><th>Status</th><th>Output</th></tr>
+        </thead>
+        <tbody>
+        {% for task in tasks %}
+            <tr>
+                <td>{{ task[0] }}</td>
+                <td>{{ task[1] }}</td>
+                <td>{{ task[2] }}</td>
+                <td class="status-{{ task[3] }}">{{ task[3] }}</td>
+                <td><pre>{{ task[4] or '' }}</pre></td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5">No tasks yet.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // Auto-refresh every 5 seconds
+    setTimeout(() => { window.location.reload(); }, 5000);
+</script>
+</body>
+</html>

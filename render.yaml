@@ -1,0 +1,9 @@
+services:
+-type: web
+name: c2-sysmon-dashboard-demo
+env: python
+buildCommand: pip install -r requirements.txt
+startCommand: gunincorn app:app --bind 0.0.0.0:$PORT
+envVars:
+-key: DEMO_MODE
+value: "true"
