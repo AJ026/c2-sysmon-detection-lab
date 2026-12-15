@@ -2,6 +2,11 @@
 
 > **⚠️ DISCLAIMER**: This project was built strictly for educational purposes in an isolated, host-only VirtualBox lab environment. It is intended to demonstrate Command & Control (C2) mechanics and how to detect them using Sysmon. Do not use this against any system you do not own or have explicit permission to test.
 
+## 🔗 Live Interactive Demo
+[Open the C2 Dashboard Demo](https://c2-sysmon-detection-lab.onrender.com)
+
+> *The public demo runs in simulated mode with mock agents and tasks. Real agent check-in endpoints are disabled (`403`) for safety.*
+
 ## Project Overview
 This project consists of a web-managed C2 server, a stealthy Windows agent written in C, and a comprehensive detection engineering document mapping the attack lifecycle to Sysmon Event IDs.
 
