@@ -3,7 +3,8 @@ from flask import Flask, request, jsonify, render_template, redirect, url_for
 import sqlite3, datetime
 from crypto_helper import encrypt, decrypt
 
-app = Flask(__name__)
+template_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'templates')
+app = Flask(__name__, template_folder=template_dir)
 
 DEMO_MODE = os.environ.get("DEMO_MODE", "false").lower() == "true"
 
@@ -32,26 +33,53 @@ def seed_demo_data():
     conn.commit()
     conn.close()
 
+# Call on import for Gunicorn
+init_db()
+
 @app.route('/')
 def dashboard():
-    init_db()  # ensure tables exist for Gunicorn/Render
+    init_db()
+    return render_template('index.html', demo_mode=DEMO_MODE)
+
+@app.route('/api/dashboard')
+def api_dashboard():
+    init_db()
     conn = sqlite3.connect('c2.db')
-    agents = conn.execute("SELECT * FROM agents").fetchall()
-    tasks = conn.execute("SELECT * FROM tasks ORDER BY id DESC LIMIT 20").fetchall()
+    agents = conn.execute("SELECT id, hostname, ip, last_seen FROM agents").fetchall()
+    tasks = conn.execute("SELECT id, agent_id, command, status, output FROM tasks ORDER BY id DESC LIMIT 50").fetchall()
     conn.close()
-    return render_template('index.html', agents=agents, tasks=tasks, demo_mode=DEMO_MODE)
+    return jsonify({
+        "demo_mode": DEMO_MODE,
+        "agents": [
+            {"id": a[0], "hostname": a[1], "ip": a[2], "last_seen": a[3]} for a in agents
+        ],
+        "tasks": [
+            {"id": t[0], "agent_id": t[1], "command": t[2], "status": t[3], "output": t[4]} for t in tasks
+        ]
+    })
+
 @app.route('/queue', methods=['POST'])
 def queue_task():
+    agent_id = request.form.get('agent_id') or (request.json.get('agent_id') if request.is_json else None)
+    command = request.form.get('command') or (request.json.get('command') if request.is_json else None)
+    if not agent_id or not command:
+        return jsonify({"error": "agent_id and command required"}), 400
+
+    conn = sqlite3.connect('c2.db')
+    cur = conn.execute("INSERT INTO tasks (agent_id, command) VALUES (?, ?)", (agent_id, command))
+    task_id = cur.lastrowid
+
     if DEMO_MODE:
-        return redirect(url_for('dashboard'))
-    agent_id = request.form.get('agent_id')
-    command = request.form.get('command')
-    if agent_id and command:
-        conn = sqlite3.connect('c2.db')
-        conn.execute("INSERT INTO tasks (agent_id, command) VALUES (?, ?)", (agent_id, command))
+        # Simulate completion shortly so the demo feels alive
+        simulated = f"simulated output for: {command}"
+        conn.execute("UPDATE tasks SET status='completed', output=? WHERE id=?", (simulated, task_id))
         conn.commit()
         conn.close()
-    return redirect(url_for('dashboard'))
+        return jsonify({"status": "simulated", "task_id": task_id})
+
+    conn.commit()
+    conn.close()
+    return jsonify({"status": "queued", "task_id": task_id})
 
 @app.route('/api/checkin', methods=['POST'])
 def checkin():
@@ -103,5 +131,5 @@ def result():
         return "Error", 400
 
 if __name__ == '__main__':
-    port = init(os.environ.get("PORT",5000))
+    port = int(os.environ.get("PORT", 5000))
     app.run(host='0.0.0.0', port=port)

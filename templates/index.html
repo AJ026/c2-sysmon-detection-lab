@@ -1,85 +1,295 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>C2 Dashboard</title>
-    <style>
-        body { font-family: Arial, sans-serif; background: #1e1e2f; color: #eee; margin: 0; padding: 20px; }
-        h1, h2 { color: #4fc3f7; }
-        .container { max-width: 1100px; margin: auto; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 25px; background: #2a2a40; }
-        th, td { padding: 10px; border: 1px solid #444; text-align: left; }
-        th { background: #33334d; color: #4fc3f7; }
-        tr:hover { background: #3a3a55; }
-        form { display: flex; gap: 10px; margin-bottom: 20px; }
-        input, button { padding: 10px; border-radius: 4px; border: none; }
-        input { flex: 1; background: #33334d; color: #fff; }
-        button { background: #4fc3f7; color: #1e1e2f; font-weight: bold; cursor: pointer; }
-        button:hover { background: #29b6f6; }
-        .status-completed { color: #66bb6a; }
-        .status-pending { color: #ffca28; }
-        .status-sent { color: #4fc3f7; }
-        .demo-banner { background: #ffca28; color: #1e1e2f; padding: 8px; text-align: center; font-weight: bold; margin-bottom: 20px; border-radius: 4px; }
-        pre { background: #111; padding: 8px; border-radius: 4px; overflow-x: auto; white-space: pre-wrap; }
-    </style>
+  <meta charset="UTF-8">
+  <title>C2 Command Console</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a33;
+      --panel-2: #182343;
+      --accent: #00e5ff;
+      --accent-2: #7c4dff;
+      --ok: #39d98a;
+      --warn: #ffb020;
+      --danger: #ff5c7a;
+      --text: #e6edf7;
+      --muted: #8fa3c4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh;
+      font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background:
+        radial-gradient(900px 500px at 10% -10%, rgba(0,229,255,.15), transparent 60%),
+        radial-gradient(700px 500px at 90% 0%, rgba(124,77,255,.18), transparent 55%),
+        var(--bg);
+      color: var(--text);
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 28px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      backdrop-filter: blur(10px);
+      position: sticky; top: 0; z-index: 10;
+      background: rgba(11,16,32,.75);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 18px rgba(0,229,255,.5);
+    }
+    h1 { font-size: 18px; margin: 0; letter-spacing: .5px; }
+    .subtitle { color: var(--muted); font-size: 12px; }
+    .header-right { display: flex; align-items: center; gap: 14px; }
+    .pill {
+      padding: 6px 12px; border-radius: 999px; font-size: 12px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+    }
+    .pill.live { color: var(--ok); border-color: rgba(57,217,138,.4); }
+    .pill.demo { color: var(--warn); border-color: rgba(255,176,32,.4); }
+    .container { max-width: 1280px; margin: 24px auto; padding: 0 24px 60px; }
+    .grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 20px; }
+    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: linear-gradient(180deg, rgba(24,35,67,.9), rgba(18,26,51,.9));
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 16px; padding: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    .card h2 {
+      margin: 0 0 14px; font-size: 14px; text-transform: uppercase;
+      letter-spacing: 1.2px; color: var(--accent);
+    }
+    .agent-list { display: grid; gap: 12px; }
+    .agent {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 14px; border-radius: 12px;
+      background: rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.06);
+      cursor: pointer; transition: .2s;
+    }
+    .agent:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .agent.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(0,229,255,.3) inset; }
+    .agent-name { font-weight: 600; }
+    .agent-meta { font-size: 12px; color: var(--muted); }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--ok); box-shadow: 0 0 10px var(--ok);
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+    .form-row { display: flex; gap: 10px; margin-top: 4px; }
+    input, button {
+      font: inherit; border-radius: 10px; border: 1px solid rgba(255,255,255,.12);
+    }
+    input {
+      flex: 1; padding: 12px 14px; background: rgba(0,0,0,.25); color: var(--text);
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); }
+    button {
+      padding: 12px 18px; font-weight: 700; cursor: pointer;
+      color: #041018; background: linear-gradient(135deg, var(--accent), #56f0ff);
+      border: none; box-shadow: 0 6px 18px rgba(0,229,255,.25);
+    }
+    button:hover { filter: brightness(1.08); }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .table-wrap { overflow-x: auto; margin-top: 6px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,.07); text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .8px; }
+    tr:hover td { background: rgba(255,255,255,.02); }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: .4px;
+    }
+    .badge.pending { background: rgba(255,176,32,.15); color: var(--warn); }
+    .badge.sent { background: rgba(0,229,255,.12); color: var(--accent); }
+    .badge.completed { background: rgba(57,217,138,.15); color: var(--ok); }
+    pre {
+      margin: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; white-space: pre-wrap; word-break: break-word;
+      background: #0a0f1f; border: 1px solid rgba(255,255,255,.08);
+      padding: 8px; border-radius: 8px; color: #b7f7d6;
+    }
+    .demo-banner {
+      background: linear-gradient(90deg, rgba(255,176,32,.18), rgba(255,92,122,.12));
+      border: 1px solid rgba(255,176,32,.35);
+      color: #ffd479; padding: 10px 14px; border-radius: 12px;
+      margin-bottom: 16px; font-size: 13px;
+    }
+    .footer { margin-top: 18px; color: var(--muted); font-size: 12px; text-align: center; }
+  </style>
 </head>
 <body>
+<header>
+  <div class="brand">
+    <div class="logo"></div>
+    <div>
+      <h1>Modular Red Team C2 Console</h1>
+      <div class="subtitle">AES-256-GCM encrypted agent management & detection lab</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span id="modePill" class="pill">connecting...</span>
+    <span id="clock" class="pill">--:--:--</span>
+  </div>
+</header>
+
 <div class="container">
-    {% if demo_mode %}
-        <div class="demo-banner">DEMO MODE: Showing simulated lab data. C2 endpoints are disabled for public safety.</div>
-    {% endif %}
-    <h1>Modular Red Team C2 Dashboard</h1>
+  <div id="demoBanner" class="demo-banner" style="display:none">
+    <strong>DEMO MODE:</strong> Simulated agents and tasks. Live agent API endpoints are disabled.
+  </div>
 
-    <h2>Connected Agents</h2>
-    <table>
-        <thead>
-            <tr><th>Agent ID</th><th>Hostname</th><th>IP Address</th><th>Last Seen</th></tr>
-        </thead>
-        <tbody>
-        {% for agent in agents %}
-            <tr>
-                <td>{{ agent[0] }}</td>
-                <td>{{ agent[1] }}</td>
-                <td>{{ agent[2] }}</td>
-                <td>{{ agent[3] }}</td>
-            </tr>
-        {% else %}
-            <tr><td colspan="4">No agents checked in yet.</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
+  <div class="grid">
+    <div class="card">
+      <h2>Connected Agents</h2>
+      <div id="agents" class="agent-list"></div>
+    </div>
 
-    <h2>Queue Command</h2>
-    <form method="POST" action="/queue">
-        <input type="text" name="agent_id" value="agent-001" placeholder="Agent ID" required>
-        <input type="text" name="command" placeholder="e.g., whoami" required>
-        <button type="submit">Send Command</button>
-    </form>
+    <div class="card">
+      <h2>Queue Command</h2>
+      <div class="form-row">
+        <input id="agentInput" value="agent-001" placeholder="Agent ID">
+      </div>
+      <div class="form-row" style="margin-top:10px">
+        <input id="cmdInput" placeholder="e.g., whoami /all">
+        <button id="sendBtn">Send</button>
+      </div>
+      <div class="subtitle" style="margin-top:10px">
+        Click an agent to target it. Commands are encrypted in transit for real agents.
+      </div>
+    </div>
+  </div>
 
+  <div class="card" style="margin-top:20px">
     <h2>Task History</h2>
-    <table>
+    <div class="table-wrap">
+      <table>
         <thead>
-            <tr><th>ID</th><th>Agent</th><th>Command</th><th>Status</th><th>Output</th></tr>
+          <tr><th>ID</th><th>Agent</th><th>Command</th><th>Status</th><th>Output</th></tr>
         </thead>
-        <tbody>
-        {% for task in tasks %}
-            <tr>
-                <td>{{ task[0] }}</td>
-                <td>{{ task[1] }}</td>
-                <td>{{ task[2] }}</td>
-                <td class="status-{{ task[3] }}">{{ task[3] }}</td>
-                <td><pre>{{ task[4] or '' }}</pre></td>
-            </tr>
-        {% else %}
-            <tr><td colspan="5">No tasks yet.</td></tr>
-        {% endfor %}
-        </tbody>
-    </table>
+        <tbody id="tasks"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="footer">Lab-only project • Sysmon detections documented in detections.md</div>
 </div>
 
 <script>
-    // Auto-refresh every 5 seconds
-    setTimeout(() => { window.location.reload(); }, 5000);
+  const agentsEl = document.getElementById('agents');
+  const tasksEl = document.getElementById('tasks');
+  const modePill = document.getElementById('modePill');
+  const demoBanner = document.getElementById('demoBanner');
+  const clockEl = document.getElementById('clock');
+  const agentInput = document.getElementById('agentInput');
+  const cmdInput = document.getElementById('cmdInput');
+  const sendBtn = document.getElementById('sendBtn');
+
+  function updateClock() {
+    clockEl.textContent = new Date().toLocaleTimeString();
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  function escapeHtml(s) {
+    return (s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function renderAgents(agents) {
+    agentsEl.innerHTML = '';
+    if (!agents.length) {
+      agentsEl.innerHTML = '<div class="subtitle">No agents checked in yet.</div>';
+      return;
+    }
+    agents.forEach(a => {
+      const div = document.createElement('div');
+      div.className = 'agent';
+      if (agentInput.value === a.id) div.classList.add('active');
+      div.innerHTML = `
+        <div>
+          <div class="agent-name">${escapeHtml(a.id)}</div>
+          <div class="agent-meta">${escapeHtml(a.hostname)} • ${escapeHtml(a.ip)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="agent-meta">${escapeHtml(a.last_seen || '')}</div>
+          <div class="dot"></div>
+        </div>
+      `;
+      div.onclick = () => {
+        agentInput.value = a.id;
+        document.querySelectorAll('.agent').forEach(x => x.classList.remove('active'));
+        div.classList.add('active');
+      };
+      agentsEl.appendChild(div);
+    });
+  }
+
+  function renderTasks(tasks) {
+    tasksEl.innerHTML = '';
+    if (!tasks.length) {
+      tasksEl.innerHTML = '<tr><td colspan="5" class="subtitle">No tasks yet.</td></tr>';
+      return;
+    }
+    tasks.forEach(t => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${t.id}</td>
+        <td>${escapeHtml(t.agent_id)}</td>
+        <td>${escapeHtml(t.command)}</td>
+        <td><span class="badge ${t.status}">${escapeHtml(t.status)}</span></td>
+        <td>${t.output ? `<pre>${escapeHtml(t.output)}</pre>` : '<span class="agent-meta">—</span>'}</td>
+      `;
+      tasksEl.appendChild(tr);
+    });
+  }
+
+  async function refresh() {
+    try {
+      const res = await fetch('/api/dashboard');
+      const data = await res.json();
+      modePill.textContent = data.demo_mode ? 'DEMO MODE' : 'LIVE C2';
+      modePill.className = 'pill ' + (data.demo_mode ? 'demo' : 'live');
+      demoBanner.style.display = data.demo_mode ? 'block' : 'none';
+      renderAgents(data.agents);
+      renderTasks(data.tasks);
+    } catch (e) {
+      modePill.textContent = 'OFFLINE';
+      modePill.className = 'pill';
+    }
+  }
+
+  sendBtn.onclick = async () => {
+    const agent_id = agentInput.value.trim();
+    const command = cmdInput.value.trim();
+    if (!agent_id || !command) return;
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Sending...';
+    try {
+      await fetch('/queue', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({agent_id, command})
+      });
+      cmdInput.value = '';
+      await refresh();
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Send';
+    }
+  };
+
+  cmdInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') sendBtn.click();
+  });
+
+  refresh();
+  setInterval(refresh, 4000);
 </script>
 </body>
 </html>
